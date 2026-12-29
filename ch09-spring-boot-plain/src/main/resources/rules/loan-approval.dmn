@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/"
+             xmlns:feel="https://www.omg.org/spec/DMN/20230324/FEEL/"
+             id="_loan_approval_spring"
+             name="Loan approval"
+             namespace="https://example.com/dmn/loan"
+             expressionLanguage="https://www.omg.org/spec/DMN/20230324/FEEL/"
+             typeLanguage="https://www.omg.org/spec/DMN/20230324/FEEL/">
+
+    <inputData id="_in_applicant" name="Applicant">
+        <variable id="_v_applicant" name="Applicant"/>
+    </inputData>
+    <inputData id="_in_amount" name="Requested amount">
+        <variable id="_v_amount" name="Requested amount" typeRef="number"/>
+    </inputData>
+
+    <decision id="_d_risk" name="Risk category">
+        <variable id="_v_risk" name="Risk category" typeRef="string"/>
+        <informationRequirement id="_ir_1">
+            <requiredInput href="#_in_applicant"/>
+        </informationRequirement>
+        <decisionTable id="_dt_risk" hitPolicy="UNIQUE" outputLabel="Risk category">
+            <input id="_i_score" label="Credit score">
+                <inputExpression id="_ie_score" typeRef="number">
+                    <text>Applicant.Credit score</text>
+                </inputExpression>
+            </input>
+            <input id="_i_dti" label="Debt-to-income">
+                <inputExpression id="_ie_dti" typeRef="number">
+                    <text>Applicant.Debt to income</text>
+                </inputExpression>
+            </input>
+            <output id="_o_risk" name="Risk category" typeRef="string"/>
+            <rule id="_r1">
+                <inputEntry id="_r1_1"><text>&gt;= 750</text></inputEntry>
+                <inputEntry id="_r1_2"><text>&lt; 0.35</text></inputEntry>
+                <outputEntry id="_r1_o"><text>"Low"</text></outputEntry>
+            </rule>
+            <rule id="_r2">
+                <inputEntry id="_r2_1"><text>&gt;= 750</text></inputEntry>
+                <inputEntry id="_r2_2"><text>&gt;= 0.35</text></inputEntry>
+                <outputEntry id="_r2_o"><text>"Medium"</text></outputEntry>
+            </rule>
+            <rule id="_r3">
+                <inputEntry id="_r3_1"><text>[650..750)</text></inputEntry>
+                <inputEntry id="_r3_2"><text>-</text></inputEntry>
+                <outputEntry id="_r3_o"><text>"Medium"</text></outputEntry>
+            </rule>
+            <rule id="_r4">
+                <inputEntry id="_r4_1"><text>&lt; 650</text></inputEntry>
+                <inputEntry id="_r4_2"><text>-</text></inputEntry>
+                <outputEntry id="_r4_o"><text>"High"</text></outputEntry>
+            </rule>
+        </decisionTable>
+    </decision>
+
+    <decision id="_d_approval" name="Approval">
+        <variable id="_v_approval" name="Approval" typeRef="string"/>
+        <informationRequirement id="_ir_a1"><requiredInput href="#_in_applicant"/></informationRequirement>
+        <informationRequirement id="_ir_a2"><requiredInput href="#_in_amount"/></informationRequirement>
+        <informationRequirement id="_ir_a3"><requiredDecision href="#_d_risk"/></informationRequirement>
+        <literalExpression id="_le_approval">
+            <text>if Applicant.Age &lt; 18 then "Rejected" else if Risk category = "Low" and Requested amount &lt;= 50000 then "Approved" else if Risk category = "Medium" and Requested amount &lt;= 30000 then "Approved" else if Risk category = "High" then "Rejected" else "Manual Review"</text>
+        </literalExpression>
+    </decision>
+</definitions>

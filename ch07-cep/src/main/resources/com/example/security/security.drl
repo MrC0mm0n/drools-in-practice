@@ -1,0 +1,40 @@
+package com.example.security;
+
+import com.example.security.model.Alarm;
+import com.example.security.model.Escalation;
+import com.example.security.model.LoginAttempt;
+import com.example.security.model.OrderPlaced;
+import com.example.security.model.PaymentConfirmed;
+import com.example.security.model.Reading;
+import com.example.security.model.Sensor;
+import com.example.security.model.User;
+
+rule "Three failed logins within five minutes"
+when
+    $u : User( $id : id, locked == false )
+    accumulate( LoginAttempt( userId == $id, success == false ) over window:time( 5m ) from entry-point "logins";
+                $fails : count();
+                $fails >= 3 )
+then
+    modify($u) { setLocked(true) };
+end
+
+rule "Average of last 10 readings too high"
+when
+    $s : Sensor( $sid : id )
+    accumulate( Reading( sensorId == $sid, $v : value ) over window:length( 10 );
+                $avg : average($v);
+                $avg > 80 )
+    not Alarm( sensorId == $sid )
+then
+    insert( new Alarm($sid, $avg) );
+end
+
+rule "Payment not confirmed within 10 minutes"
+when
+    $o : OrderPlaced( $id : orderId )
+    not ( PaymentConfirmed( orderId == $id, this after[0s, 10m] $o ) )
+    not Escalation( orderId == $id )
+then
+    insert( new Escalation($id) );
+end

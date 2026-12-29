@@ -1,0 +1,6 @@
+<kmodule xmlns="http://www.drools.org/xsd/kmodule">
+    <kbase name="loanKBase" packages="com.example.loan">
+        <ksession name="loanSession" default="true"/>
+        <ksession name="loanStatelessSession" type="stateless"/>
+    </kbase>
+</kmodule>

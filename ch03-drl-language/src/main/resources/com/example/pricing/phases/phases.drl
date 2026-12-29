@@ -1,0 +1,42 @@
+package com.example.pricing.phases;
+
+import com.example.pricing.model.Order;
+
+global java.util.List executionLog;
+
+rule "Validate order total"
+    agenda-group "validation"
+when
+    $o : Order( total > 0 )
+then
+    executionLog.add("validation:" + $o.getId());
+end
+
+rule "Calculate VIP discount"
+    agenda-group "calculation"
+    activation-group "tier-discount"
+    salience 20
+when
+    $o : Order( total >= 500 )
+then
+    executionLog.add("calc-high:" + $o.getId());
+end
+
+rule "Calculate standard discount"
+    agenda-group "calculation"
+    activation-group "tier-discount"
+    salience 10
+when
+    $o : Order( total > 0 )
+then
+    executionLog.add("calc-standard:" + $o.getId());
+end
+
+rule "Finalize decision"
+    agenda-group "decision"
+    no-loop true
+when
+    $o : Order()
+then
+    executionLog.add("decision:" + $o.getId());
+end

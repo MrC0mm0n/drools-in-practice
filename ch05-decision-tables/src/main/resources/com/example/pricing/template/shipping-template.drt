@@ -1,0 +1,22 @@
+template header
+destination
+maxWeight
+rate
+label
+
+package com.example.pricing.template;
+
+import com.example.pricing.model.Order;
+
+template "shipping-template"
+
+rule "Template rate_@{row.rowNumber}"
+    activation-group "template-rate"
+when
+    $o : Order( destination == "@{destination}", weightKg <= @{maxWeight} )
+then
+    $o.setRate(@{rate});
+    $o.setRuleApplied("@{label}");
+end
+
+end template

@@ -1,0 +1,29 @@
+package com.example.loan.unit;
+
+unit LoanUnit;
+
+import com.example.loan.model.LoanApplication;
+
+rule "Reject minors in unit"
+when
+    $a : /applications[ applicant.age < 18, reason == null ]
+then
+    $a.setReason("Applicant is a minor");
+    applications.update($a);
+end
+
+rule "Approve within configured limit"
+when
+    $a : /applications[ applicant.age >= 18,
+                        applicant.creditScore >= 700,
+                        amount <= maxAmount,
+                        reason == null ]
+then
+    $a.setApproved(true);
+    $a.setReason("Auto-approved");
+    applications.update($a);
+end
+
+query FindApproved
+    $a : /applications[ approved == true ]
+end

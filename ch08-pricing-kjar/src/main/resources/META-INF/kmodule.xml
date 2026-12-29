@@ -1,0 +1,7 @@
+<kmodule xmlns="http://www.drools.org/xsd/kmodule">
+    <kbase name="pricingKB" packages="com.example.kjar.pricing"
+           default="true" eventProcessingMode="cloud" equalsBehavior="equality">
+        <ksession name="pricingSession" type="stateful" default="true"/>
+        <ksession name="pricingStateless" type="stateless"/>
+    </kbase>
+</kmodule>

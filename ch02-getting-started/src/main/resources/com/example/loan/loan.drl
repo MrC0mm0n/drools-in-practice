@@ -1,0 +1,28 @@
+package com.example.loan;
+
+import com.example.loan.model.Applicant;
+import com.example.loan.model.LoanApplication;
+
+rule "Reject applicants under 18"
+when
+    $app : LoanApplication( applicant.age < 18, approved == false, reason == null )
+then
+    modify($app) { setReason("Applicant is a minor") };
+end
+
+rule "Approve good credit for modest amounts"
+when
+    $app : LoanApplication( applicant.age >= 18,
+                            applicant.creditScore >= 700,
+                            amount <= 50000,
+                            reason == null )
+then
+    modify($app) { setApproved(true), setReason("Auto-approved") };
+end
+
+rule "Refer remaining adult applications for review"
+when
+    $app : LoanApplication( applicant.age >= 18, reason == null )
+then
+    modify($app) { setReason("Manual review required") };
+end

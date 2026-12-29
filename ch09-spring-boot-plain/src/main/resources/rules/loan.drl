@@ -1,0 +1,35 @@
+package rules;
+
+import com.example.loan.model.LoanApplication;
+
+global org.slf4j.Logger log;
+
+rule "Reject applicants under 18"
+when
+    $app : LoanApplication( applicant.age < 18, approved == false, reason == null )
+then
+    modify($app) { setReason("Applicant is a minor") };
+    if (log != null) {
+        log.info("Rejected minor applicant {}", $app.getApplicant().getName());
+    }
+end
+
+rule "Approve good credit for modest amounts"
+when
+    $app : LoanApplication( applicant.age >= 18,
+                            applicant.creditScore >= 700,
+                            amount <= 50000,
+                            reason == null )
+then
+    modify($app) { setApproved(true), setReason("Auto-approved") };
+    if (log != null) {
+        log.info("Approved applicant {}", $app.getApplicant().getName());
+    }
+end
+
+rule "Refer remaining adult applications"
+when
+    $app : LoanApplication( applicant.age >= 18, reason == null )
+then
+    modify($app) { setReason("Manual review required") };
+end

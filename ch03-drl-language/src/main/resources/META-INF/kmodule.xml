@@ -1,0 +1,11 @@
+<kmodule xmlns="http://www.drools.org/xsd/kmodule">
+    <kbase name="pricingKBase" packages="com.example.pricing" default="true">
+        <ksession name="pricingSession" default="true"/>
+    </kbase>
+    <kbase name="phasesKBase" packages="com.example.pricing.phases">
+        <ksession name="phasesSession"/>
+    </kbase>
+    <kbase name="dslKBase" packages="com.example.pricing.dsl">
+        <ksession name="dslSession"/>
+    </kbase>
+</kmodule>

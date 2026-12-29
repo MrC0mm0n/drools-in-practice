@@ -1,0 +1,10 @@
+package com.example.perf;
+
+import com.example.perf.Trade;
+
+rule "Flag large new trades"
+when
+    $t : Trade( status == "NEW", amount >= 100000, flagged == false )
+then
+    modify($t) { setFlagged(true) };
+end

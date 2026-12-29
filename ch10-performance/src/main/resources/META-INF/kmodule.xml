@@ -1,0 +1,5 @@
+<kmodule xmlns="http://www.drools.org/xsd/kmodule">
+    <kbase name="perfKBase" packages="com.example.perf" default="true">
+        <ksession name="perfSession" default="true"/>
+    </kbase>
+</kmodule>

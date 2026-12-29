@@ -1,0 +1,3 @@
+<kmodule xmlns="http://www.drools.org/xsd/kmodule">
+    <kbase name="dmnKBase" packages="com.example.dmn" default="true"/>
+</kmodule>

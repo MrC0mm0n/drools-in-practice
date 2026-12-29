@@ -1,0 +1,5 @@
+<kmodule xmlns="http://www.drools.org/xsd/kmodule">
+    <kbase name="shippingKBase" packages="com.example.pricing">
+        <ksession name="shippingSession" default="true"/>
+    </kbase>
+</kmodule>

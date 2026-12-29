@@ -1,0 +1,10 @@
+loan:
+  rules:
+    max-amount: 50000
+    max-rule-firings: 1000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

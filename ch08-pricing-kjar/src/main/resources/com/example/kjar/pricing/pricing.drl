@@ -1,0 +1,17 @@
+package com.example.kjar.pricing;
+
+import com.example.kjar.model.Cart;
+
+rule "Gold tier gets 15 percent discount"
+when
+    $c : Cart( tier == "GOLD", subtotal >= 100, discountRate == 0.0 )
+then
+    modify($c) { setDiscountRate(0.15) };
+end
+
+rule "Silver tier gets 5 percent discount"
+when
+    $c : Cart( tier == "SILVER", subtotal >= 100, discountRate == 0.0 )
+then
+    modify($c) { setDiscountRate(0.05) };
+end

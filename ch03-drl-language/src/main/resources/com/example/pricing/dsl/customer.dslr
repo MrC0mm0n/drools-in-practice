@@ -1,0 +1,11 @@
+package com.example.pricing.dsl;
+
+import com.example.pricing.model.Customer;
+
+rule "Flag VIP university customers"
+when
+    There is a customer with tier "VIP"
+    and email ending in "@utoronto\\.ca"
+then
+    Mark the customer as a high spender
+end

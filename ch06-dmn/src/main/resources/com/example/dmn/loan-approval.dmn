@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/"
+             xmlns:feel="https://www.omg.org/spec/DMN/20230324/FEEL/"
+             id="_loan_approval_defs"
+             name="Loan approval"
+             namespace="https://example.com/dmn/loan"
+             expressionLanguage="https://www.omg.org/spec/DMN/20230324/FEEL/"
+             typeLanguage="https://www.omg.org/spec/DMN/20230324/FEEL/">
+
+    <itemDefinition name="tAge" id="_tAge">
+        <typeRef>number</typeRef>
+        <allowedValues id="_tAge_values">
+            <text>[0..130]</text>
+        </allowedValues>
+    </itemDefinition>
+
+    <itemDefinition name="tRiskCategory" id="_tRiskCategory">
+        <typeRef>string</typeRef>
+        <allowedValues id="_tRiskCategory_values">
+            <text>"Low","Medium","High"</text>
+        </allowedValues>
+    </itemDefinition>
+
+    <itemDefinition name="tApplicant" id="_tApplicant">
+        <itemComponent name="Age" id="_tApplicant_age">
+            <typeRef>tAge</typeRef>
+        </itemComponent>
+        <itemComponent name="Credit score" id="_tApplicant_score">
+            <typeRef>number</typeRef>
+        </itemComponent>
+        <itemComponent name="Debt to income" id="_tApplicant_dti">
+            <typeRef>number</typeRef>
+        </itemComponent>
+    </itemDefinition>
+
+    <inputData id="_input_applicant" name="Applicant">
+        <variable id="_var_applicant" name="Applicant" typeRef="tApplicant"/>
+    </inputData>
+
+    <inputData id="_input_amount" name="Requested amount">
+        <variable id="_var_amount" name="Requested amount" typeRef="number"/>
+    </inputData>
+
+    <businessKnowledgeModel id="_bkm_monthly_payment" name="Monthly payment">
+        <variable id="_var_bkm_monthly_payment" name="Monthly payment" typeRef="number"/>
+        <encapsulatedLogic id="_bkm_logic">
+            <formalParameter name="rate" typeRef="number"/>
+            <formalParameter name="term" typeRef="number"/>
+            <formalParameter name="amount" typeRef="number"/>
+            <literalExpression id="_bkm_expr">
+                <text>(amount * (rate / 12)) / (1 - ((1 + (rate / 12)) ** (-term)))</text>
+            </literalExpression>
+        </encapsulatedLogic>
+    </businessKnowledgeModel>
+
+    <decision id="_dec_risk_category" name="Risk category">
+        <variable id="_var_risk_category" name="Risk category" typeRef="tRiskCategory"/>
+        <informationRequirement id="_ir_risk_applicant">
+            <requiredInput href="#_input_applicant"/>
+        </informationRequirement>
+        <decisionTable id="_dt_risk_category" hitPolicy="UNIQUE" outputLabel="Risk category">
+            <input id="_dt_in_score" label="Credit score">
+                <inputExpression id="_dt_in_score_expr" typeRef="number">
+                    <text>Applicant.Credit score</text>
+                </inputExpression>
+            </input>
+            <input id="_dt_in_dti" label="Debt-to-income">
+                <inputExpression id="_dt_in_dti_expr" typeRef="number">
+                    <text>Applicant.Debt to income</text>
+                </inputExpression>
+            </input>
+            <output id="_dt_out_risk" name="Risk category" typeRef="tRiskCategory"/>
+            <rule id="_dt_r1">
+                <inputEntry id="_dt_r1_i1"><text>&gt;= 750</text></inputEntry>
+                <inputEntry id="_dt_r1_i2"><text>&lt; 0.35</text></inputEntry>
+                <outputEntry id="_dt_r1_o1"><text>"Low"</text></outputEntry>
+            </rule>
+            <rule id="_dt_r2">
+                <inputEntry id="_dt_r2_i1"><text>&gt;= 750</text></inputEntry>
+                <inputEntry id="_dt_r2_i2"><text>&gt;= 0.35</text></inputEntry>
+                <outputEntry id="_dt_r2_o1"><text>"Medium"</text></outputEntry>
+            </rule>
+            <rule id="_dt_r3">
+                <inputEntry id="_dt_r3_i1"><text>[650..750)</text></inputEntry>
+                <inputEntry id="_dt_r3_i2"><text>-</text></inputEntry>
+                <outputEntry id="_dt_r3_o1"><text>"Medium"</text></outputEntry>
+            </rule>
+            <rule id="_dt_r4">
+                <inputEntry id="_dt_r4_i1"><text>&lt; 650</text></inputEntry>
+                <inputEntry id="_dt_r4_i2"><text>-</text></inputEntry>
+                <outputEntry id="_dt_r4_o1"><text>"High"</text></outputEntry>
+            </rule>
+        </decisionTable>
+    </decision>
+
+    <decision id="_dec_estimated_payment" name="Estimated monthly payment">
+        <variable id="_var_estimated_payment" name="Estimated monthly payment" typeRef="number"/>
+        <informationRequirement id="_ir_pay_risk">
+            <requiredDecision href="#_dec_risk_category"/>
+        </informationRequirement>
+        <informationRequirement id="_ir_pay_amount">
+            <requiredInput href="#_input_amount"/>
+        </informationRequirement>
+        <knowledgeRequirement id="_kr_pay_bkm">
+            <requiredKnowledge href="#_bkm_monthly_payment"/>
+        </knowledgeRequirement>
+        <literalExpression id="_expr_estimated_payment">
+            <text>decimal(Monthly payment(if Risk category = "Low" then 0.055 else if Risk category = "Medium" then 0.075 else 0.11, 60, Requested amount), 2)</text>
+        </literalExpression>
+    </decision>
+
+    <decision id="_dec_approval" name="Approval">
+        <variable id="_var_approval" name="Approval" typeRef="string"/>
+        <informationRequirement id="_ir_app_applicant">
+            <requiredInput href="#_input_applicant"/>
+        </informationRequirement>
+        <informationRequirement id="_ir_app_amount">
+            <requiredInput href="#_input_amount"/>
+        </informationRequirement>
+        <informationRequirement id="_ir_app_risk">
+            <requiredDecision href="#_dec_risk_category"/>
+        </informationRequirement>
+        <literalExpression id="_expr_approval">
+            <text>if Applicant.Age &lt; 18 then "Rejected" else if Risk category = "Low" and Requested amount &lt;= 50000 then "Approved" else if Risk category = "Medium" and Requested amount &lt;= 30000 then "Approved" else if Risk category = "High" then "Rejected" else "Manual Review"</text>
+        </literalExpression>
+    </decision>
+
+    <decisionService id="_ds_scoring" name="Scoring service">
+        <variable id="_var_ds_scoring" name="Scoring service"/>
+        <outputDecision href="#_dec_risk_category"/>
+        <inputData href="#_input_applicant"/>
+    </decisionService>
+</definitions>

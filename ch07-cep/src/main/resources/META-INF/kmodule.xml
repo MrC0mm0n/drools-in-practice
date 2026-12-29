@@ -1,0 +1,5 @@
+<kmodule xmlns="http://www.drools.org/xsd/kmodule">
+    <kbase name="securityKBase" packages="com.example.security" eventProcessingMode="stream">
+        <ksession name="securitySession" clockType="pseudo" default="true"/>
+    </kbase>
+</kmodule>

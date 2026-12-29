@@ -1,0 +1,115 @@
+package com.example.pricing;
+
+import com.example.pricing.model.*;
+import function com.example.util.Money.round;
+
+global org.slf4j.Logger log;
+
+declare Discount
+    orderId : String
+    percent : double
+end
+
+declare VipBadge
+    customerId : String
+end
+
+declare AllItemsShipped
+end
+
+function boolean isWeekend(java.time.LocalDate d) {
+    return d != null && d.getDayOfWeek().getValue() >= 6;
+}
+
+query "large orders"(double $min)
+    $o : Order( total >= $min )
+end
+
+query "discounts for order"(String $orderId)
+    $d : Discount( orderId == $orderId )
+end
+
+query "vip badges"(String $customerId)
+    $b : VipBadge( customerId == $customerId )
+end
+
+rule "Ten percent off large orders"
+    salience 10
+when
+    $o : Order( total >= 1000, $id : id, discounted == false )
+    not Discount( orderId == $id )
+then
+    double newTotal = round($o.getTotal() * 0.90);
+    insert( new Discount($id, 0.10) );
+    modify($o) { setTotal(newTotal), setDiscounted(true) };
+    if (log != null) {
+        log.info("Applied 10% discount to order {} -> {}", $id, newTotal);
+    }
+end
+
+rule "Free shipping on weekend orders over 100 in Ontario"
+when
+    $c : Customer( $cid : id, address!.province == "ON" )
+    $o : Order( customerId == $cid, total > 100, status in ("NEW", "HELD"),
+                isWeekend(orderDate), shippingFree == false )
+then
+    modify($o) { setShippingFree(true) };
+end
+
+rule "Flag customers spending over 5000 in December"
+when
+    $c : Customer( $cid : id, highSpender == false )
+    accumulate( Order( customerId == $cid, month == 12, $t : total );
+                $sum : sum($t),
+                $n : count();
+                $sum > 5000 )
+then
+    modify($c) { setHighSpender(true) };
+    if (log != null) {
+        log.info("{} spent {} across {} December orders", $cid, $sum, $n);
+    }
+end
+
+rule "Truth maintenance for VIP badge"
+when
+    $c : Customer( $cid : id, tier == "VIP" )
+then
+    insertLogical( new VipBadge($cid) );
+end
+
+rule "Alert on fragile items inside orders using from"
+when
+    $o : Order( $id : id )
+    $i : Item( fragile == true ) from $o.items
+    not Alert( level == "INFO", message == ("Fragile item in " + $id + ": " + $i.getSku()) )
+then
+    insert( new Alert("INFO", "Fragile item in " + $id + ": " + $i.getSku()) );
+end
+
+rule "Detect unpaid orders when high alert exists"
+when
+    exists Alert( level == "HIGH" )
+    $o : Order( status == "NEW", $id : id )
+    not Payment( orderId == $id )
+then
+    insert( new Alert("MEDIUM", "Unpaid order during high alert: " + $id) );
+end
+
+rule "Confirm all items shipped using forall"
+when
+    exists Item()
+    forall( Item( $id : id )
+            Shipment( itemId == $id ) )
+then
+    insert( new AllItemsShipped() );
+end
+
+rule "Apply university email welcome discount"
+when
+    $c : Customer( $cid : id, email != null, email matches ".*@utoronto\\.ca" )
+    $o : Order( customerId == $cid, total > 50, discounted == false )
+    not Discount( orderId == $o.id )
+then
+    insert( new Discount($o.getId(), 0.05) );
+    modify($o) { setTotal(round($o.getTotal() * 0.95)), setDiscounted(true) };
+end
